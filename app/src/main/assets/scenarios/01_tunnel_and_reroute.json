@@ -1,0 +1,15 @@
+{
+  "format": "possim-scenario",
+  "version": 1,
+  "name": "Tunnel and reroute",
+  "description": "Drives across Munich with a degraded-GNSS phase, a tunnel marker and a deviation that should trigger rerouting in the navigation app.",
+  "steps": [
+    {"trigger": {"type": "time", "value": 0}, "action": {"type": "setPosition", "lat": "48.1373", "lon": "11.5754", "heading": "0"}},
+    {"trigger": {"type": "after_previous", "value": 5}, "action": {"type": "startRoute", "destLat": "48.2188", "destLon": "11.6247"}},
+    {"trigger": {"type": "progress", "value": 20}, "action": {"type": "degrade", "preset": "Urban canyon", "durationS": "60"}},
+    {"trigger": {"type": "tunnel", "value": 0}, "action": {"type": "mark", "text": "Entered first tunnel"}},
+    {"trigger": {"type": "progress", "value": 60}, "action": {"type": "deviate"}},
+    {"trigger": {"type": "route_end", "value": 0}, "action": {"type": "wait", "durationS": "120"}},
+    {"trigger": {"type": "after_previous", "value": 0}, "action": {"type": "mark", "text": "Scenario complete"}}
+  ]
+}

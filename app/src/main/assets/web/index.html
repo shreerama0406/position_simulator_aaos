@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PosSim Remote</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#0E1116;color:#F2F5F8;font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:20px;margin:0}
+.sub{font-size:13px;color:#9AA4B2}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.grid{display:grid;gap:8px}
+.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+button,select,input{font:inherit;border-radius:10px;border:1px solid #333B48;background:#2A313D;color:#F2F5F8;min-height:48px;padding:0 12px}
+button.pri{background:#4FB3FF;color:#08131F;border:0;font-weight:600}
+button.warn{background:#1D232C;border-color:#7A5426;color:#FFC98A}
+input,select{background:#11151B;width:100%;box-sizing:border-box}
+.card{background:#171B22;border-radius:14px;padding:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat b{display:block;font-size:22px}
+.pill{font-size:13px;padding:4px 10px;border-radius:12px;background:#222833}
+.ok{background:#173A26;color:#8EE3AE}.bad{background:#3A2A14;color:#FFC98A}
+canvas{width:100%;height:180px;background:#151A21;border-radius:12px;display:block}
+label{font-size:13px;color:#9AA4B2}
+#msg{min-height:20px;font-size:13px;color:#FFC98A}
+a{color:#8CCBFF}
+</style>
+</head>
+<body>
+<main>
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <div><h1>PosSim Remote</h1><div class="sub" id="conn">connecting…</div></div>
+    <span class="pill" id="mode">—</span>
+  </div>
+  <div id="login" class="card" style="display:none">
+    <label for="tok">Access token (Settings › Remote control on the head unit)</label>
+    <div class="row" style="margin-top:6px"><input id="tok" autocomplete="off"><button class="pri" onclick="saveTok()">Connect</button></div>
+  </div>
+  <canvas id="map" width="1080" height="360" aria-label="Route overview"></canvas>
+  <div class="stats">
+    <div class="stat"><b id="spd">–</b><span class="sub" id="spdu">km/h</span></div>
+    <div class="stat"><b id="hdg">–</b><span class="sub">heading</span></div>
+    <div class="stat"><b id="prog">–</b><span class="sub" id="dist">route</span></div>
+  </div>
+  <div class="sub" id="pos">–</div>
+  <div class="grid g4">
+    <button class="pri" onclick="cmd('togglePause')" id="pp">Pause</button>
+    <button onclick="cmd('stop')">Stop</button>
+    <button onclick="mult(-1)">− ×</button>
+    <button onclick="mult(1)">+ ×</button>
+  </div>
+  <div class="grid g3">
+    <button class="warn" onclick="cmd('deviate')">Deviate</button>
+    <button class="warn" onclick="cmd('tunnel',{seconds:20})">Tunnel 20 s</button>
+    <button class="warn" onclick="cmd('jump',{meters:500})">Jump 500 m</button>
+    <button class="warn" onclick="cmd('wrongWay',{meters:300})">U-turn</button>
+    <button class="warn" onclick="cmd('stopFor',{seconds:20})">Stop 20 s</button>
+    <button class="warn" onclick="cmd('drift',{meters:30})">Drift 30 m</button>
+  </div>
+  <div class="card grid">
+    <label for="tp">Teleport / set position (lat, lon)</label>
+    <input id="tp" placeholder="48.21880, 11.62470">
+    <div class="grid g3">
+      <button class="pri" onclick="teleport()">Set position</button>
+      <button onclick="routeTo()">Route &amp; drive</button>
+      <button onclick="cmd('stream',{on:!last.streaming})" id="stbtn">Stream</button>
+    </div>
+  </div>
+  <div class="card grid">
+    <label for="sc">Run scenario</label>
+    <div class="row"><select id="sc" style="flex:1"></select><button onclick="cmd('scenario',{name:val('sc')})">Run</button><button onclick="cmd('stopScenario')">Stop</button></div>
+    <label for="tr">Drive imported trace</label>
+    <div class="row"><select id="tr" style="flex:1"></select><button onclick="cmd('loadTrace',{name:val('tr'),timed:true,start:true})">Drive</button></div>
+    <label for="up">Upload GPX / KML / GeoJSON / NMEA / CSV / scenario JSON</label>
+    <div class="row"><input type="file" id="up" style="flex:1"><button onclick="upload()">Upload</button></div>
+  </div>
+  <div class="card grid">
+    <label for="gp">GNSS</label>
+    <div class="row"><select id="gp" style="flex:1"><option>Off</option><option>Open sky</option><option>Urban canyon</option><option>Bad antenna</option></select><button onclick="cmd('degrade',{preset:val('gp')})">Apply</button></div>
+    <div class="row"><button onclick="cmd('record',{on:!last.recording})" id="rec">Record</button><button onclick="mark()">Mark event</button></div>
+    <div id="logs" class="sub"></div>
+  </div>
+  <div id="msg" role="status"></div>
+  <div class="sub">© OpenStreetMap contributors. Same commands are available over REST: <a href="#" onclick="help();return false">API help</a>.</div>
+</main>
+<script>
+let token = new URLSearchParams(location.search).get('t') || localStorage.getItem('possim.token') || '';
+let last = {};
+const steps=[0.5,1,2,5,10];
+function val(id){return document.getElementById(id).value}
+function el(id){return document.getElementById(id)}
+function saveTok(){token=val('tok').trim();localStorage.setItem('possim.token',token);el('login').style.display='none';refreshFiles()}
+async function api(path,opts={}){
+  const sep=path.includes('?')?'&':'?';
+  const r=await fetch(path+sep+'t='+encodeURIComponent(token),opts);
+  const j=await r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));
+  if(r.status===401){el('login').style.display='block'}
+  if(!j.ok&&j.error)el('msg').textContent=j.error;
+  return j;
+}
+async function cmd(name,params={}){
+  const j=await api('/api/cmd/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params)});
+  if(j.ok)el('msg').textContent='';
+  if(j.warning)el('msg').textContent=j.warning;
+  poll();
+}
+function mult(d){const c=last.multiplier||1;let i=steps.findIndex(s=>s>=c-1e-6);if(i<0)i=steps.length-1;cmd('multiplier',{value:steps[Math.max(0,Math.min(steps.length-1,i+d))]})}
+function parseLL(){const m=val('tp').split(/[,;\s]+/).filter(Boolean).map(Number);if(m.length!==2||m.some(isNaN)){el('msg').textContent='Enter "lat, lon"';return null}return m}
+function teleport(){const m=parseLL();if(m)cmd('setPosition',{lat:m[0],lon:m[1]})}
+function routeTo(){const m=parseLL();if(m)cmd('route',{destLat:m[0],destLon:m[1],start:true})}
+function mark(){const t=prompt('Event text','marker');if(t!==null)cmd('mark',{text:t})}
+async function help(){const j=await api('/api/help');el('msg').textContent='';alert(Object.entries(j.help||{}).map(([k,v])=>k+': '+v).join('\n'))}
+async function upload(){
+  const f=el('up').files[0];if(!f)return;
+  const j=await api('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:await f.arrayBuffer()});
+  el('msg').textContent=j.ok?('Saved '+j.saved):j.error;refreshFiles();
+}
+function fill(id,items){const s=el(id);const cur=s.value;s.innerHTML='';items.forEach(n=>{const o=document.createElement('option');o.textContent=n;s.appendChild(o)});if(items.includes(cur))s.value=cur}
+async function refreshFiles(){
+  const j=await api('/api/files');if(!j.ok)return;
+  fill('sc',j.scenarios);fill('tr',j.import);
+  el('logs').innerHTML=j.logs.slice(0,6).map(n=>'<a href="/api/logs/'+encodeURIComponent(n)+'?t='+encodeURIComponent(token)+'">'+n+'</a>').join('<br>');
+}
+function draw(s){
+  const c=el('map'),g=c.getContext('2d');g.fillStyle='#151A21';g.fillRect(0,0,c.width,c.height);
+  const pts=(s.routeGeometry||[]).slice();pts.push([s.lat,s.lon]);
+  let minLa=1e9,maxLa=-1e9,minLo=1e9,maxLo=-1e9;pts.forEach(p=>{minLa=Math.min(minLa,p[0]);maxLa=Math.max(maxLa,p[0]);minLo=Math.min(minLo,p[1]);maxLo=Math.max(maxLo,p[1])});
+  const k=Math.cos(s.lat*Math.PI/180);let w=Math.max((maxLo-minLo)*k,0.005),h=Math.max(maxLa-minLa,0.005);
+  const sc=Math.min((c.width-60)/w,(c.height-60)/h);const cx=(minLo+maxLo)/2,cy=(minLa+maxLa)/2;
+  const X=lo=>c.width/2+(lo-cx)*k*sc,Y=la=>c.height/2-(la-cy)*sc;
+  if(s.routeGeometry){g.strokeStyle='#4FB3FF';g.lineWidth=6;g.beginPath();s.routeGeometry.forEach((p,i)=>i?g.lineTo(X(p[1]),Y(p[0])):g.moveTo(X(p[1]),Y(p[0])));g.stroke()}
+  g.save();g.translate(X(s.lon),Y(s.lat));g.rotate(s.headingDeg*Math.PI/180);g.fillStyle='#5BD68A';g.beginPath();g.moveTo(0,-16);g.lineTo(12,14);g.lineTo(0,8);g.lineTo(-12,14);g.closePath();g.fill();g.restore();
+}
+async function poll(){
+  if(!token){el('login').style.display='block';return}
+  try{
+    const s=await api('/api/state');if(!s.ok)return;last=s;
+    el('conn').textContent='connected · '+location.host;
+    el('mode').textContent=(s.paused?'PAUSED':s.mode)+(s.mode!=='STATIC'?' ×'+s.multiplier:'')+(s.scenario?' · '+s.scenario:'');
+    el('mode').className='pill '+(s.mode==='STATIC'?'':'ok');
+    el('spd').textContent=Math.round(s.speedKmh);el('hdg').textContent=Math.round(s.headingDeg)+'°';
+    el('prog').textContent=s.routeLengthM>0?Math.round(s.progressPct)+' %':'–';
+    el('dist').textContent=s.routeLengthM>0?(s.distanceM/1000).toFixed(1)+' / '+(s.routeLengthM/1000).toFixed(1)+' km':'route';
+    el('pos').textContent=s.lat.toFixed(6)+', '+s.lon.toFixed(6)+' · GNSS '+s.gnssState+' · fixes '+s.fixesSent+(s.inTunnel?' · tunnel':'')+(s.nextManeuver?' · next: '+s.nextManeuver:'');
+    el('pp').textContent=s.paused?'Resume':'Pause';el('stbtn').textContent=s.streaming?'Stop stream':'Stream';
+    el('rec').textContent=s.recording?'Stop recording':'Record';
+    draw(s);
+  }catch(e){el('conn').textContent='disconnected'}
+}
+setInterval(poll,1000);poll();refreshFiles();
+</script>
+</body>
+</html>

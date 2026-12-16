@@ -1,0 +1,15 @@
+{
+  "format": "possim-scenario",
+  "version": 1,
+  "name": "U-turn, stops and jumps",
+  "description": "Urban drive with a traffic stop, a U-turn (wrong way), a position jump and an off-road drift.",
+  "steps": [
+    {"trigger": {"type": "time", "value": 0}, "action": {"type": "setSpeedMode", "mode": "REALISTIC"}},
+    {"trigger": {"type": "time", "value": 1}, "action": {"type": "startRoute", "destLat": "48.1500", "destLon": "11.5600"}},
+    {"trigger": {"type": "progress", "value": 15}, "action": {"type": "stop", "durationS": "20"}},
+    {"trigger": {"type": "progress", "value": 35}, "action": {"type": "wrongWay", "meters": "250"}},
+    {"trigger": {"type": "progress", "value": 55}, "action": {"type": "jump", "meters": "400"}},
+    {"trigger": {"type": "progress", "value": 75}, "action": {"type": "drift", "meters": "30", "durationS": "15"}},
+    {"trigger": {"type": "route_end", "value": 0}, "action": {"type": "mark", "text": "Arrived"}}
+  ]
+}

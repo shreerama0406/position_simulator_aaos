@@ -1,0 +1,15 @@
+{
+  "format": "possim-scenario",
+  "version": 1,
+  "name": "GNSS stress test",
+  "description": "Static position with escalating GNSS faults: noise presets, spikes, stale timestamps, outages and a bearing flip.",
+  "steps": [
+    {"trigger": {"type": "time", "value": 0}, "action": {"type": "degrade", "preset": "Open sky"}},
+    {"trigger": {"type": "time", "value": 20}, "action": {"type": "degrade", "preset": "Urban canyon"}},
+    {"trigger": {"type": "time", "value": 40}, "action": {"type": "spike", "meters": "80"}},
+    {"trigger": {"type": "time", "value": 50}, "action": {"type": "outage", "durationS": "15"}},
+    {"trigger": {"type": "time", "value": 75}, "action": {"type": "degrade", "preset": "Bad antenna"}},
+    {"trigger": {"type": "time", "value": 100}, "action": {"type": "degrade", "preset": "Off"}},
+    {"trigger": {"type": "time", "value": 105}, "action": {"type": "mark", "text": "Stress test complete"}}
+  ]
+}

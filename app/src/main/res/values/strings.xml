@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PosSim</string>
+    <string name="channel_status">Simulation status</string>
+    <string name="channel_status_desc">Shows what PosSim is simulating and offers quick controls</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="stop">Stop</string>
+    <string name="stop_all">Stop &amp; restore GPS</string>
+    <string name="tunnel_20s">Tunnel 20 s</string>
+</resources>
