@@ -27,6 +27,26 @@ The complete, requirement-numbered specification for rebuilding PosSim (spec-dri
 | **Recording** | Per session CSV (truth vs. sent, events) and GPX |
 | **No API keys** | All default services are free and keyless; URLs are configurable for self-hosted servers |
 
+## Screenshots
+
+Head-unit layout (1920×720). These are rendered by the JVM screenshot test (`ScreenshotTest`), so the
+map area shows a placeholder: the MapLibre map only renders on a device.
+
+**Position:** search, coordinates and periodic streaming
+![Position tab](docs/screenshots/1_position.png)
+
+**Route: simulated driving** with playback controls and live test actions
+![Route tab while driving](docs/screenshots/3_route_drive.png)
+
+**Scenario:** scripted test timeline
+![Scenario tab](docs/screenshots/4_scenario.png)
+
+**Signal:** GNSS degradation and the live fix inspector (truth vs. sent, extras bundle)
+![Signal tab with fix inspector](docs/screenshots/5_signal.png)
+
+**Settings:** setup checks and mock-location outputs
+![Settings screen](docs/screenshots/6_settings.png)
+
 ## Install & first-time setup (once per head unit)
 
 The universal APK runs everywhere; the per-ABI APKs are smaller (use `arm64-v8a` on most head units,
