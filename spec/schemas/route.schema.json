@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shreerama0406/position_simulator_aaos/spec/schemas/route.schema.json",
+  "title": "PosSim route file",
+  "type": "object",
+  "required": ["format", "version", "polyline6"],
+  "properties": {
+    "format": {"const": "possim-route"},
+    "version": {"const": 1},
+    "name": {"type": "string"},
+    "source": {"type": "string"},
+    "durationS": {"type": "number", "minimum": 0},
+    "polyline6": {"type": "string", "description": "Encoded polyline, precision 6, >= 2 distinct points"},
+    "stops": {"type": "array", "items": {"type": "number", "minimum": 0}, "description": "Intermediate stop distances (m)"},
+    "attrs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["s", "e"],
+        "properties": {
+          "s": {"type": "number"}, "e": {"type": "number"},
+          "limit": {"type": "integer", "minimum": 1, "maximum": 200},
+          "class": {"type": "string"}, "tunnel": {"type": "boolean"}, "bridge": {"type": "boolean"},
+          "speed": {"type": "number"}, "lanes": {"type": "integer"}, "name": {"type": "string"}
+        }
+      }
+    },
+    "maneuvers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["d"],
+        "properties": {"d": {"type": "number"}, "text": {"type": "string"}, "type": {"type": "string"}, "bb": {"type": "number"}, "ba": {"type": "number"}}
+      }
+    },
+    "elev": {"type": "array", "items": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}], "minItems": 2, "maxItems": 2}}
+  }
+}

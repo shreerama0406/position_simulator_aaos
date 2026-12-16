@@ -5,6 +5,10 @@ electronic-horizon (eHorizon) apps behave as if the car were really driving. It 
 independently installable app (no platform signature, no root), in the spirit of Fake-GPS / Lockito,
 built for AAOS head units (tested target: Android 12, API 31; runs on API 29+).
 
+## Specification
+
+The complete, requirement-numbered specification for rebuilding PosSim (spec-driven / agentic development) is in [`spec/`](spec/README.md), with JSON Schemas in `spec/schemas/`.
+
 ## Features
 
 | Area | What it does |

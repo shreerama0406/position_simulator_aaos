@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shreerama0406/position_simulator_aaos/spec/schemas/state.schema.json",
+  "title": "PosSim state (GET /api/state, command 'state')",
+  "type": "object",
+  "required": ["ok", "sessionActive", "streaming", "intervalS", "multiplier", "mode", "paused", "lat", "lon",
+    "altitudeM", "speedKmh", "headingDeg", "accelMps2", "distanceM", "routeLengthM", "progressPct", "inTunnel",
+    "gnssState", "fixesSent", "lastFixAgeMs", "mockAllowed", "outputs", "scenarioStep", "scenarioTotal",
+    "planReady", "degradePreset"],
+  "properties": {
+    "ok": {"const": true},
+    "sessionActive": {"type": "boolean"}, "streaming": {"type": "boolean"},
+    "intervalS": {"type": "number"}, "multiplier": {"type": "number"},
+    "mode": {"enum": ["STATIC", "ROUTE", "TRACE", "MANUAL"]}, "paused": {"type": "boolean"},
+    "lat": {"type": "number"}, "lon": {"type": "number"}, "altitudeM": {"type": "number"},
+    "speedKmh": {"type": "number"}, "headingDeg": {"type": "number"}, "accelMps2": {"type": "number"},
+    "distanceM": {"type": "number"}, "routeLengthM": {"type": "number"}, "progressPct": {"type": "number"},
+    "speedLimitKmh": {"type": "number"}, "roadClass": {"type": "string"}, "inTunnel": {"type": "boolean"},
+    "nextManeuver": {"type": "string"}, "nextManeuverDistM": {"type": "number"},
+    "gnssState": {"enum": ["OK", "DEGRADED", "OUTAGE", "DEAD_RECKONING"]},
+    "fixesSent": {"type": "integer"}, "lastFixAgeMs": {"type": "integer"}, "mockAllowed": {"type": "boolean"},
+    "outputs": {"type": "array", "items": {"type": "object", "required": ["name", "ok"],
+      "properties": {"name": {"type": "string"}, "ok": {"type": "boolean"}, "error": {"type": ["string", "null"]}}}},
+    "recording": {"type": ["string", "null"]}, "scenario": {"type": ["string", "null"]},
+    "scenarioStep": {"type": "integer"}, "scenarioTotal": {"type": "integer"},
+    "routeName": {"type": ["string", "null"]}, "planReady": {"type": "boolean"},
+    "degradePreset": {"type": "string"}, "message": {"type": ["string", "null"]},
+    "routeGeometry": {"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}
+  }
+}

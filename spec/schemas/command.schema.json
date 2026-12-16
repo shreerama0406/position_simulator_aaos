@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shreerama0406/position_simulator_aaos/spec/schemas/command.schema.json",
+  "title": "PosSim command request (REST POST /api/cmd/{name} body; ADB extras; values may also be strings)",
+  "type": "object",
+  "properties": {
+    "lat": {"type": "number", "minimum": -90, "maximum": 90},
+    "lon": {"type": "number", "minimum": -180, "maximum": 180},
+    "heading": {"type": "number"}, "speedKmh": {"type": "number", "minimum": 0}, "altitude": {"type": "number"},
+    "label": {"type": "string"}, "on": {"type": "boolean"}, "interval": {"type": "number", "minimum": 0.05, "maximum": 10},
+    "seconds": {"type": "number", "minimum": 0}, "destLat": {"type": "number"}, "destLon": {"type": "number"},
+    "viaLat": {"type": "number"}, "viaLon": {"type": "number"}, "startLat": {"type": "number"}, "startLon": {"type": "number"},
+    "start": {"type": "boolean"}, "name": {"type": "string"}, "timed": {"type": "boolean"},
+    "fraction": {"type": "number", "minimum": 0, "maximum": 1}, "percent": {"type": "number", "minimum": 0, "maximum": 100},
+    "value": {"type": ["number", "string"]}, "kmh": {"type": "number"}, "mode": {"enum": ["CONSTANT", "LIMITS", "REALISTIC"]},
+    "meters": {"type": "number"}, "text": {"type": "string"}, "preset": {"type": "string"}, "enabled": {"type": "boolean"},
+    "noise": {"type": "number"}, "bias": {"type": "number"}, "accuracy": {"type": "number"}, "jitter": {"type": "number"},
+    "dropout": {"type": "number"}, "repeats": {"type": "integer", "minimum": 0}, "steer": {"type": "number"}
+  },
+  "additionalProperties": false
+}
